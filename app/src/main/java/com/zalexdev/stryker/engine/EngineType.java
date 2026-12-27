@@ -12,6 +12,8 @@ public enum EngineType {
 
     public static final String PREF_KEY = "engine_type";
 
+    public static final String PREF_ROOTLESS_KEY = "rootless_engine_type";
+
     public static final String PREF_VERIFIED = "engine_boot_verified";
 
     public static final String PREF_FORCED = "engine_forced_unsupported";
@@ -53,8 +55,20 @@ public enum EngineType {
         return CHROOT;
     }
 
+    public static EngineType rootlessConfigured(Core core) {
+        if (core == null) return ROOTLESS;
+        String v = core.getString(PREF_ROOTLESS_KEY);
+        if (ROOTLESS.name().equals(v)) return ROOTLESS;
+        if (UML.name().equals(v)) return UML;
+        EngineType current = configured(core);
+        return current == UML ? UML : ROOTLESS;
+    }
+
     public static void persist(Core core, EngineType type) {
         core.putString(PREF_KEY, type.name());
+        if (type == ROOTLESS || type == UML) {
+            core.putString(PREF_ROOTLESS_KEY, type.name());
+        }
         try {
             java.io.File flag = RootlessPaths.activeFlag(core.context);
             if (type == ROOTLESS || type == UML) {

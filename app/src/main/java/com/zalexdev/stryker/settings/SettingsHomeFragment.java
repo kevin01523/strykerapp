@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -27,6 +28,10 @@ import com.zalexdev.stryker.R;
 import com.zalexdev.stryker.logger.LoggerFragment;
 import com.zalexdev.stryker.metasploit.utils.MetasploitUtils;
 import com.zalexdev.stryker.settings.commands.CustomCommandsWifi;
+import com.zalexdev.stryker.engine.EngineType;
+import com.zalexdev.stryker.engine.Engines;
+import com.zalexdev.stryker.engine.GuestEngine;
+import com.zalexdev.stryker.engine.RootlessService;
 import com.zalexdev.stryker.utils.Core;
 
 import java.util.Objects;
@@ -138,12 +143,23 @@ public class SettingsHomeFragment extends Fragment {
         LinearLayout engineSection = view.findViewById(R.id.engine_section);
         LinearLayout vmSettingsRow = view.findViewById(R.id.vm_settings_row);
         boolean wifiGuest = com.zalexdev.stryker.engine.WifiEngine.armed(core);
-        if (core.isRootless() || wifiGuest) {
+        boolean rootlessSupported = EngineType.rootlessSupported(context);
+        if (core.isRootless() || wifiGuest || rootlessSupported) {
             engineSection.setVisibility(View.VISIBLE);
-            vmSettingsRow.setOnClickListener(v -> openSub(new VmSettingsFragment(), "vm"));
+            if (core.isRootless() || wifiGuest) {
+                vmSettingsRow.setOnClickListener(v -> openSub(new VmSettingsFragment(), "vm"));
+            } else {
+                vmSettingsRow.setVisibility(View.GONE);
+            }
         } else {
             engineSection.setVisibility(View.GONE);
         }
+        View engineModeRow = view.findViewById(R.id.engine_mode_row);
+        engineModeRow.setVisibility(rootlessSupported ? View.VISIBLE : View.GONE);
+        TextView engineModeState = view.findViewById(R.id.engine_mode_state);
+        engineModeState.setText(getString(core.isRootless()
+                ? R.string.settings_engine_mode_rootless : R.string.settings_engine_mode_rooted));
+        engineModeRow.setOnClickListener(v -> showEngineModeDialog());
         bindWifiEngineRow(view, wifiGuest);
 
         if (core.isRootless()) {
@@ -153,6 +169,75 @@ public class SettingsHomeFragment extends Fragment {
             unmountLayout.setOnClickListener(v -> confirmUnmount());
             deleteLayout.setOnClickListener(v -> confirmDelete());
         }
+    }
+
+    private void showEngineModeDialog() {
+        if (getContext() == null || !EngineType.rootlessSupported(context)) return;
+        boolean currentlyRootless = EngineType.isRootless(core);
+        String[] modes = {
+                getString(R.string.settings_engine_mode_rooted),
+                getString(R.string.settings_engine_mode_rootless)
+        };
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.settings_engine_mode_title)
+                .setSingleChoiceItems(modes, currentlyRootless ? 1 : 0, (dialog, which) -> {
+                    dialog.dismiss();
+                    boolean targetRootless = which == 1;
+                    if (targetRootless == currentlyRootless) return;
+                    EngineType target = which == 0
+                            ? EngineType.CHROOT : EngineType.rootlessConfigured(core);
+                    confirmEngineModeSwitch(target);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmEngineModeSwitch(EngineType target) {
+        if (getContext() == null) return;
+        String targetName = getString(target == EngineType.CHROOT
+                ? R.string.settings_engine_mode_rooted : R.string.settings_engine_mode_rootless);
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.settings_engine_switch_title)
+                .setMessage(getString(R.string.settings_engine_switch_message, targetName))
+                .setPositiveButton(R.string.settings_engine_switch_action,
+                        (dialog, which) -> performEngineModeSwitch(target))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void performEngineModeSwitch(EngineType target) {
+        Activity host = activity;
+        if (!(host instanceof MainActivity)) return;
+        androidx.appcompat.app.AlertDialog progress = new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.settings_engine_switch_title)
+                .setMessage(R.string.settings_engine_switching)
+                .setCancelable(false)
+                .create();
+        progress.show();
+        new Thread(() -> {
+            boolean stopped = true;
+            GuestEngine running = Engines.running(context);
+            if (running != null) stopped = running.stopAndWait(20_000);
+            RootlessService.stop(context);
+            boolean unmounted = true;
+            if (stopped && EngineType.active(core) == EngineType.CHROOT
+                    && target != EngineType.CHROOT && core.isMounted()) {
+                unmounted = core.unmountCore();
+            }
+            boolean switchReady = stopped && unmounted;
+            if (switchReady) EngineType.persist(core, target);
+            host.runOnUiThread(() -> {
+                progress.dismiss();
+                if (!switchReady) {
+                    core.toaster(host, getString(R.string.settings_engine_switch_failed));
+                    return;
+                }
+                Intent restart = new Intent(host, MainActivity.class);
+                restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(restart);
+                host.finish();
+            });
+        }, "stryker-engine-switch").start();
     }
 
     private void bindWifiEngineRow(View view, boolean armed) {

@@ -193,6 +193,14 @@
     <string name="settings_delete_step_uninstall">正在卸载应用</string>
     <string name="settings_delete_unmount_failed">无法卸载 chroot — 已取消删除以保护您的数据</string>
     <string name="settings_delete_wipe_failed">无法擦除 chroot — 应用未被卸载</string>
+    <string name="settings_engine_mode_title">运行环境</string>
+    <string name="settings_engine_mode_rooted">Root chroot</string>
+    <string name="settings_engine_mode_rootless">无 Root Linux</string>
+    <string name="settings_engine_switch_title">切换运行环境？</string>
+    <string name="settings_engine_switch_message">切换到 %1$s？Root chroot 和无 Root Linux 环境分别保存文件和工具。Stryker 将重新启动；如果目标环境尚未安装，将运行安装流程。</string>
+    <string name="settings_engine_switch_action">切换并重启</string>
+    <string name="settings_engine_switching">正在停止当前环境…</string>
+    <string name="settings_engine_switch_failed">无法停止当前环境，未进行切换。</string>
     <string name="dashboard_section_tools">工具</string>
     <string name="dashboard_section_recent">最近活动</string>
     <string name="dashboard_section_utilities">实用程序</string>

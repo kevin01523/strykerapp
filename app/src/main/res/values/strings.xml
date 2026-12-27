@@ -1260,6 +1260,14 @@ manager</string>
     <string name="logs_save_failed">Couldn\'t export logs.</string>
 
     <string name="settings_section_engine">Engine</string>
+    <string name="settings_engine_mode_title">Environment mode</string>
+    <string name="settings_engine_mode_rooted">Rooted chroot</string>
+    <string name="settings_engine_mode_rootless">Rootless Linux</string>
+    <string name="settings_engine_switch_title">Switch environment?</string>
+    <string name="settings_engine_switch_message">Switch to %1$s? Your rooted chroot and rootless Linux environment keep separate files and tools. Stryker will restart, and setup will run if this environment is not installed yet.</string>
+    <string name="settings_engine_switch_action">Switch and restart</string>
+    <string name="settings_engine_switching">Stopping the current environment…</string>
+    <string name="settings_engine_switch_failed">Could not stop the current environment. Nothing was switched.</string>
     <string name="settings_vm_title">Virtual machine</string>
     <string name="settings_vm_subtitle">Disk, CPU, RAM and speed tuning</string>
 

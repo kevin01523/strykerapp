@@ -98,6 +98,10 @@ If the variables are not set, the release build is left unsigned so CI / contrib
 3. Open the built-in terminal (drawer → **Terminal**) for a shell straight into the chroot.
 4. Plug in a supported USB Wi-Fi adapter for monitor-mode features.
 
+On arm64 devices, choose **Settings → Engine → Environment mode** to switch between the rooted
+chroot and rootless Linux environments. Their files, tools and installed state are kept separate;
+switching restarts Stryker and only runs setup if the selected environment is not installed yet.
+
 ---
 
 ## Project layout
