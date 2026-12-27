@@ -40,3 +40,10 @@ jobs:
 
       - name: Build with Gradle
         run: ./gradlew build --stacktrace
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: strykerapp-apks
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
